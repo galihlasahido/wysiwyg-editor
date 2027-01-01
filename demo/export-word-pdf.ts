@@ -74,6 +74,6 @@ editor.on('change', debounce(() => editor.exportDocx(), 3000));
 const form = new FormData(); form.append('file', await editor.exportDocx(), 'report.docx');
 await fetch('/api/documents', { method: 'POST', body: form });
 
-await editor.importDocx(fileOrBlob);                         // the other direction (needs "mammoth")
+await editor.importDocx(fileOrBlob);                         // the other direction (needs no package)
 editor.execute('print');                                     // PDF: the browser print dialog
 `));
