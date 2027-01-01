@@ -161,6 +161,31 @@ test('a PDF opens as editable text and the document exports as a valid EPUB', as
   expect(problems).toEqual([]);
 });
 
+test('a .docx opens in the browser with its lists, table, picture and alignment', async ({ page }) => {
+  const problems = await openDemo(page, 'import-word');
+  await editorReady(page);
+  const doc = page.locator('.ProseMirror');
+  await page.getByRole('button', { name: 'Generate a sample' }).click();
+  await expect(page.locator('pre.out').first()).toContainText('Imported sample.docx');
+  await expect(page.locator('pre.out').first()).toContainText('No warnings.');
+  await expect(doc.locator('th')).toHaveText(['A', 'B']);
+  await expect(doc.locator('img[alt="sample"]')).toHaveCSS('width', '240px');
+  await expect.poll(() => doc.locator('img[alt="sample"]').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(320);
+  // written by LibreOffice: compressed, with its own style names
+  await page.locator('input[type=file][accept=".docx"]').setInputFiles('e2e/fixtures/libreoffice.docx');
+  await expect(doc.locator('h1')).toHaveText('Judul');
+  await expect(doc.locator('p', { hasText: 'Tengah' })).toHaveCSS('text-align', 'center');
+  await expect(doc.locator('a[href="https://example.com"], a[href="https://example.com/"]')).toHaveText('link');
+  await expect(doc.locator('ul ul li')).toHaveText('b');
+  await expect(doc.locator('ol')).toHaveAttribute('start', '3');
+  await expect(doc.locator('td[rowspan="2"]')).toHaveText('r');
+  await expect(doc.locator('td[colspan="2"]')).toHaveText('c');
+  await page.locator('input[type=file][accept=".docx"]').setInputFiles({ name: 'x.docx', mimeType: 'application/octet-stream', buffer: Buffer.from('not a zip') });
+  await expect(page.locator('pre.out').first()).toContainText('This is not a .docx file.');
+  await expect(doc.locator('h1')).toHaveText('Judul'); // a file that cannot be read changes nothing
+  expect(problems).toEqual([]);
+});
+
 test('columns lay out side by side and the .docx has real Word columns', async ({ page }) => {
   const problems = await openDemo(page, 'columns');
   await editorReady(page);
