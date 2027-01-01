@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { examples } from '../demo/full';
-import { cdnModule, pageFiles } from '../demo/full-code';
-import { existsSync, readdirSync } from 'node:fs';
+import { CDN_VERSION, cdnModule, pageFiles } from '../demo/full-code';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 // the package entries the examples may import from, and the source module behind each
 const ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
@@ -33,6 +33,11 @@ function check(code: string) {
 
 describe('full examples on the demo pages', () => {
   const pages = readdirSync('demo').filter((f) => f.endsWith('.html')).map((f) => f.replace('.html', ''));
+
+  it('load the current minor version from the CDN', () => {
+    const minor = (v: string) => v.split('.').slice(0, 2).join('.');
+    expect(minor(CDN_VERSION)).toBe(minor(JSON.parse(readFileSync('package.json', 'utf8')).version));
+  });
 
   it('only describe pages that exist', () => {
     for (const name of Object.keys(examples)) expect(pages, name).toContain(name);
