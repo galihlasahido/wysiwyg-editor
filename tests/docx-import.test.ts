@@ -151,7 +151,13 @@ describe('docx import: files', () => {
     await expect(docxToHtml(enc.encode('x'.repeat(50)))).rejects.toThrow(no);
     await expect(docxToHtml(zipStore([{ name: 'a.txt', data: enc.encode('x') }]))).rejects.toThrow(no);
     await expect(html('', { raw: '<w:document>' })).rejects.toThrow(no);
+    await expect(html('', { raw: `<!--${' '.repeat(9000)}--><!DOCTYPE d [<!ENTITY a "aaaa">]><d>&a;</d>` })).rejects.toThrow(no);
     await expect(html('', { raw: '<!DOCTYPE d [<!ENTITY a "aaaa">]><d>&a;</d>' })).rejects.toThrow(no);
+  });
+  it('says so when a compressed part is damaged', async () => {
+    const zip = await zipDeflate(files(P(r('words '.repeat(200)))));
+    const at = new TextDecoder('latin1').decode(zip).indexOf('word/document.xml') + 'word/document.xml'.length;
+    await expect(docxToHtml(zip.map((b, i) => (i >= at && i < at + 20 ? 0xff : b)))).rejects.toThrow('The .docx file is damaged.');
   });
   it('opens in an editor that was given no docx module, in one undo step, and reports it', async () => {
     const e = new Editor({ element: document.body.appendChild(document.createElement('div')), content: '<p>before</p>', plugins: defaultPlugins });
