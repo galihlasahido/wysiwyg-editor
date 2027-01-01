@@ -75,6 +75,11 @@ export async function zipDeflate(files: ZipFile[]): Promise<Uint8Array> {
   return writeZip(packed);
 }
 
+/** An entry whose compressed data cannot be unpacked. Engines throw different errors for it, so they are turned into this one. */
+export class DamagedZipError extends Error {
+  constructor() { super('The file is damaged.'); this.name = 'DamagedZipError'; }
+}
+
 /** Run bytes through a (de)compression stream, giving up as soon as the result is larger than `limit`. */
 async function pump(stream: CompressionStream | DecompressionStream, data: Uint8Array, limit: number): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
@@ -84,7 +89,7 @@ async function pump(stream: CompressionStream | DecompressionStream, data: Uint8
   const chunks: Uint8Array[] = [];
   let size = 0;
   for (;;) {
-    const { done, value } = await reader.read();
+    const { done, value } = await reader.read().catch(() => { throw new DamagedZipError(); });
     if (done) break;
     size += value.length;
     if (size > limit) { await reader.cancel(); throw new Error('The file is too large to open.'); }
@@ -99,8 +104,13 @@ async function pump(stream: CompressionStream | DecompressionStream, data: Uint8
 const MAX_UNZIPPED = 64 * 1024 * 1024;
 
 async function inflateRaw(data: Uint8Array, limit: number): Promise<Uint8Array> {
-  if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot unpack compressed files.');
-  return pump(new DecompressionStream('deflate-raw'), data, limit);
+  let stream: DecompressionStream;
+  try {
+    stream = new DecompressionStream('deflate-raw');
+  } catch { // no DecompressionStream at all, or one that does not know this format (Chrome 80 to 102, Node 18)
+    throw new Error('This browser cannot unpack compressed files.');
+  }
+  return pump(stream, data, limit);
 }
 
 /** Reads the entries of a zip archive. Entries are unpacked on demand, and each one is size-checked. */

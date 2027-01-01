@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Editor, defaultPlugins } from '../src';
 import { docxToHtml, type DocxTarget } from '../src/docx-import';
 import { zipDeflate, zipStore } from '../src/zip';
@@ -158,6 +158,15 @@ describe('docx import: files', () => {
     const zip = await zipDeflate(files(P(r('words '.repeat(200)))));
     const at = new TextDecoder('latin1').decode(zip).indexOf('word/document.xml') + 'word/document.xml'.length;
     await expect(docxToHtml(zip.map((b, i) => (i >= at && i < at + 20 ? 0xff : b)))).rejects.toThrow('The .docx file is damaged.');
+  });
+  it('does not call a good file damaged when the browser cannot unpack it', async () => {
+    const zip = await zipDeflate(files(P(r('words '.repeat(200)))));
+    vi.stubGlobal('DecompressionStream', class { constructor() { throw new TypeError('Unsupported compression format'); } });
+    try {
+      await expect(docxToHtml(zip)).rejects.toThrow('This browser cannot unpack compressed files.');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it('opens in an editor that was given no docx module, in one undo step, and reports it', async () => {
     const e = new Editor({ element: document.body.appendChild(document.createElement('div')), content: '<p>before</p>', plugins: defaultPlugins });

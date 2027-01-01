@@ -7,7 +7,7 @@
  */
 import type { Editor } from './editor';
 import { isSafeHref } from './url';
-import { openZip, type ZipLimits } from './zip';
+import { DamagedZipError, openZip, type ZipLimits } from './zip';
 
 const NOT_DOCX = 'This is not a .docx file.';
 const TOO_MUCH = 'The .docx file unpacks to too much data to open safely.';
@@ -69,7 +69,7 @@ export async function docxToHtml(bytes: Uint8Array, target: DocxTarget = {}): Pr
   try {
     return { html: await reader.read(), warnings: reader.warnings() };
   } catch (e) {
-    throw e instanceof TypeError ? new Error('The .docx file is damaged.') : e; // what the browser throws for data it cannot inflate
+    throw e instanceof DamagedZipError ? new Error('The .docx file is damaged.') : e;
   }
 }
 

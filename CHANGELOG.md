@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Before 1.0.0 minor versions could contain breaking changes. From 1.0.0 on, only a major version may break the public API (see "Stability and versioning" in the README); changes are listed under "Changed" or "Removed".
 
+## Unreleased
+
+- A damaged .docx is reported as damaged on Node 20 too, and a browser that cannot unpack compressed files now says so instead of calling a good file damaged.
+
 ## 1.6.0 - 2027-01-01
 
 - **Opening a .docx needs no package any more.** `editor.importDocx(file)` works without the `docx` loader and without `mammoth`, which is no longer a peer dependency. New in the result: alignment, the width of pictures, page breaks, footnotes as footnotes, task lists, heading styles based on other heading styles, merge fields, and lists that go on with the right number after other text. Pictures that are linked instead of embedded are never fetched. The returned messages changed: they name what was left out (equations, charts, pictures of other types) and no longer list unknown styles.
