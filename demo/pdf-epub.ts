@@ -21,7 +21,7 @@ editor.on('import', (e) => { const w = (e as { warnings: string[] }).warnings; s
 editor.on('export', (e) => { status.textContent = `EPUB ready (${Math.round((e as { blob: Blob }).blob.size / 1024)} KB).`; });
 editor.on('error', (e) => { status.textContent = (e as { message: string }).message; });
 $('#app').append(codePanel(`
-// pnpm add pdfjs-dist jszip   (both optional)
+// pnpm add pdfjs-dist   (optional, for opening PDF files)
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 plugins: [...defaultPlugins, PdfEpub({ loadPdf: () => import('wysiwygido/pdf'), loadEpub: () => import('wysiwygido/epub'), pdf: { workerSrc: workerUrl }, epub: { title, author, language: 'id' } })],
 editor.execute('openPdf');            // file picker; or editor.execute('importPdf', blob)

@@ -39,9 +39,9 @@ export interface EditorConfig {
   /** Uploads an image file and resolves to its URL. Defaults to embedding as a Base64 data URL. */
   uploadImage?: (file: File) => Promise<string>;
   /**
-   * How to load the optional `.docx` support: `docx: () => import('wysiwygido/docx')` (and `pnpm add docx mammoth`). It is a function you pass
+   * How to load the optional `.docx` export: `docx: () => import('wysiwygido/docx')` (and `pnpm add docx`). It is a function you pass
    * rather than something the editor imports itself, so bundlers (Angular, webpack, esbuild) never have to resolve the optional packages.
-   * Without it `exportDocx()` and `importDocx()` throw an error that says what to add.
+   * Without it `exportDocx()` throws an error that says what to add. `importDocx()` works without it.
    */
   docx?: () => Promise<typeof import('./docx')>;
   /** Start in read-only mode. */
@@ -217,7 +217,7 @@ export class Editor {
    * Needs the optional `docx` package (loaded only when you call this).
    */
   async exportDocx(options: DocxExportOptions = {}): Promise<Blob> {
-    const mod = await this.loadDocx('Creating a .docx', 'docx');
+    const mod = await this.loadDocx();
     const { download: save, ...rest } = options;
     const blob = await mod.exportDocx(this, rest);
     if (save) {
@@ -228,20 +228,20 @@ export class Editor {
     return blob;
   }
 
-  private async loadDocx(what: string, pkg: string): Promise<typeof import('./docx')> {
+  private async loadDocx(): Promise<typeof import('./docx')> {
     const load = this.config.docx;
-    if (!load) throw new Error(`${what} needs the docx module. Pass it when you create the editor: createEditor({ docx: () => import('wysiwygido/docx') }) and install the "${pkg}" package (pnpm add docx mammoth).`);
+    if (!load) throw new Error(`Creating a .docx needs the docx module. Pass it when you create the editor: createEditor({ docx: () => import('wysiwygido/docx') }) and install the "docx" package (pnpm add docx).`);
     try {
       return await load();
     } catch {
-      throw new Error(`${what} needs the "${pkg}" package. Install it with: pnpm add docx mammoth`);
+      throw new Error('Creating a .docx needs the "docx" package. Install it with: pnpm add docx');
     }
   }
 
-  /** Replace the document with the content of a .docx file (one undo step). Resolves with the converter's warnings. Needs the optional `mammoth` package. */
+  /** Replace the document with the content of a .docx file (one undo step). Resolves with a message for each kind of content that was left out. Needs no other package. */
   async importDocx(source: Blob | ArrayBuffer): Promise<string[]> {
-    const mod = await this.loadDocx('Opening a .docx', 'mammoth');
-    const warnings = await mod.importDocx(this, source);
+    const { importDocx } = await import('./docx-import');
+    const warnings = await importDocx(this, source);
     this.emit('import', { format: 'docx', warnings });
     return warnings;
   }

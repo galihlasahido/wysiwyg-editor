@@ -7,7 +7,7 @@ import type { PdfImportOptions } from '../pdf';
 export interface PdfEpubOptions {
   /** How to load PDF support: `() => import('wysiwygido/pdf')` (and `pnpm add pdfjs-dist`). */
   loadPdf?: () => Promise<typeof import('../pdf')>;
-  /** How to load EPUB support: `() => import('wysiwygido/epub')` (and `pnpm add jszip`). */
+  /** Your own loader for EPUB support. Not needed: it is loaded by itself, and takes no other package. */
   loadEpub?: () => Promise<typeof import('../epub')>;
   pdf?: PdfImportOptions;
   epub?: EpubOptions;
@@ -15,7 +15,7 @@ export interface PdfEpubOptions {
 
 const fail = (e: Editor, err: unknown) => e.emit('error', { message: err instanceof Error ? err.message : String(err) });
 
-/** Open a PDF (its text, as a new document) and save the document as an EPUB book. Each needs an optional package: `pdfjs-dist`, `jszip`. */
+/** Open a PDF (its text, as a new document) and save the document as an EPUB book. Opening a PDF needs the optional package `pdfjs-dist`. */
 export function PdfEpub(options: PdfEpubOptions = {}): EditorPlugin {
   return {
     name: 'pdf-epub',
@@ -33,7 +33,7 @@ export function PdfEpub(options: PdfEpubOptions = {}): EditorPlugin {
         return true;
       });
       editor.registerCommand('exportEpub', (e, name?: string) => {
-        void (options.loadEpub ? options.loadEpub() : Promise.reject(new Error("EPUB support is not set up. Pass loadEpub: () => import('wysiwygido/epub') and install jszip."))).then(async (m) => {
+        void (options.loadEpub ?? (() => import('../epub')))().then(async (m) => {
           const blob = await m.exportEpub(e, options.epub);
           if (name !== '') download(blob, `${(name ?? options.epub?.title ?? 'document').replace(/[^\w .-]/g, '_')}.epub`, 'application/epub+zip');
           e.emit('export', { format: 'epub', blob });

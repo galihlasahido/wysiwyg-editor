@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Before 1.0.0 minor versions could contain breaking changes. From 1.0.0 on, only a major version may break the public API (see "Stability and versioning" in the README); changes are listed under "Changed" or "Removed".
 
+## 1.6.0 - 2027-01-01
+
+- **Opening a .docx needs no package any more.** `editor.importDocx(file)` works without the `docx` loader and without `mammoth`, which is no longer a peer dependency. New in the result: alignment, the width of pictures, page breaks, footnotes as footnotes, task lists, heading styles based on other heading styles, merge fields, and lists that go on with the right number after other text. Pictures that are linked instead of embedded are never fetched. The returned messages changed: they name what was left out (equations, charts, pictures of other types) and no longer list unknown styles.
+- **EPUB export needs no package any more.** `jszip` is no longer a peer dependency, and `PdfEpub()` exports books without `loadEpub`, which still works.
+- Both need `CompressionStream` / `DecompressionStream` with `deflate-raw`: Chrome 103, Firefox 113, Safari 16.4, Node 20.12. Without it an EPUB is written uncompressed, and a compressed .docx gives an error.
+
 ## 1.5.0 - 2027-01-01
 
 - **Formatting that survives printing and PDF renderers.** Column widths, set by dragging, are written as CSS (`width`) next to `data-colwidth`, and a CSS width is read back, so a table keeps its columns in a PDF, in an e-mail and after a server-side HTML cleaner. A manual page break carries its own break style and is recognised by its class (`wy-manual-break`) alone.

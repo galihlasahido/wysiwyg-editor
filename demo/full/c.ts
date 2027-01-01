@@ -1329,7 +1329,7 @@ document.getElementById('upload').onclick = async () => {
   },
 
   'import-word': {
-    install: ['docx', 'mammoth'],
+    install: ['docx'],
     html: `<div id="drop">Drop a .docx file here, or use the buttons below.</div>
 <div class="bar">
   <button id="choose">Choose .docx...</button>
@@ -1347,7 +1347,7 @@ document.getElementById('upload').onclick = async () => {
 @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }`,
     code: `
 import { createEditor } from 'wysiwygido';
-// reading Word files needs "mammoth", creating them needs "docx"
+// creating Word files needs the "docx" package; reading them needs none
 import { exportDocx, importDocx } from 'wysiwygido/docx';
 import 'wysiwygido/style.css';
 
@@ -1393,7 +1393,7 @@ document.getElementById('sample').onclick = async () => {
   },
 
   'pdf-epub': {
-    install: ['pdfjs-dist', 'jszip'],
+    install: ['pdfjs-dist'],
     html: `<div class="bar">
   <button id="open">Open a PDF...</button>
   <button id="epub">Download EPUB</button>
@@ -1403,7 +1403,7 @@ document.getElementById('sample').onclick = async () => {
     css: `.bar { display: flex; gap: 8px; margin-bottom: 8px; }`,
     code: `
 import { PdfEpub, createEditor, defaultPlugins } from 'wysiwygido';
-// PDF support needs "pdfjs-dist", EPUB support needs "jszip"
+// PDF support needs the "pdfjs-dist" package; EPUB support needs none
 import * as pdfSupport from 'wysiwygido/pdf';
 import * as epubSupport from 'wysiwygido/epub';
 import 'wysiwygido/style.css';

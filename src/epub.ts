@@ -1,8 +1,9 @@
 /**
- * EPUB 3 export. Lives in its own entry point (`wysiwygido/epub`) so `jszip` stays optional. Chapters start at each top-level heading,
+ * EPUB 3 export, in its own entry point (`wysiwygido/epub`). Chapters start at each top-level heading,
  * embedded pictures become files in the book, and anything that needs scripts (players, forms) is reduced to text.
  */
 import type { Editor } from './editor';
+import { zipDeflate } from './zip';
 
 export interface EpubOptions {
   title?: string;
@@ -80,11 +81,13 @@ export function buildEpubFiles(html: string, o: EpubOptions = {}): { path: strin
   return files;
 }
 
-/** The document as an EPUB 3 file. Needs the optional `jszip` package. */
+/** The document as an EPUB 3 file. Needs no other package. */
 export async function exportEpub(editor: Editor, options: EpubOptions = {}): Promise<Blob> {
-  const JSZip = (await import('jszip')).default;
-  const zip = new JSZip();
-  zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' }); // must be first and uncompressed
-  for (const f of buildEpubFiles(editor.getHTML(), options)) zip.file(f.path, f.data);
-  return zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip', compression: 'DEFLATE' });
+  const enc = new TextEncoder();
+  const bytes = (data: string | Uint8Array) => (typeof data === 'string' ? enc.encode(data) : data);
+  const zip = await zipDeflate([
+    { name: 'mimetype', data: enc.encode('application/epub+zip'), store: true }, // must be first and uncompressed
+    ...buildEpubFiles(editor.getHTML(), options).map((f) => ({ name: f.path, data: bytes(f.data) })),
+  ]);
+  return new Blob([zip as BlobPart], { type: 'application/epub+zip' });
 }

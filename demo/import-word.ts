@@ -4,7 +4,7 @@ import { $, ARTICLE, button, el, makeImage, codePanel } from './samples';
 const log = el('pre', { class: 'out', textContent: 'No file imported yet.' });
 const drop = el('div', { class: 'panel', style: 'border-style:dashed;text-align:center;padding:22px', textContent: 'Drop a .docx file here, or use the buttons below.' });
 $('#app').append(
-  el('div', { class: 'demo-note' }, 'Conversion runs in your browser through the optional ', el('code', {}, 'mammoth'), ' package. The result is parsed with the editor schema, so unsupported or unsafe markup is dropped.'),
+  el('div', { class: 'demo-note' }, 'Conversion runs in your browser, with no other package. The result is parsed with the editor schema, so unsupported or unsafe markup is dropped.'),
   drop,
   el('div', { class: 'actions', id: 'actions' }),
   el('div', { class: 'cols' }, el('div', { class: 'panel' }, el('h2', {}, 'Editor'), el('div', { id: 'editor' })), el('div', { class: 'panel' }, el('h2', {}, 'Conversion messages'), log)),
@@ -14,8 +14,7 @@ const editor = createEditor({ element: $('#editor'), content: '<p>Import a docum
 
 async function load(file: Blob, name: string) {
   try {
-    const { importDocx } = await import('../src/docx');
-    const warnings = await importDocx(editor, file);
+    const warnings = await editor.importDocx(file);
     log.textContent = `Imported ${name} (${Math.round(file.size / 1024)} KB).\n${warnings.length ? warnings.join('\n') : 'No warnings.'}\n\nIt is one undo step: press Ctrl/Cmd+Z to go back.`;
   } catch (err) {
     log.textContent = `Could not import ${name}: ${err instanceof Error ? err.message : err}`; // e.g. not a .docx file
@@ -45,7 +44,5 @@ $('#actions').append(
 );
 
 $('#app').append(codePanel(`
-import { importDocx } from 'wysiwygido/docx';
-
-const warnings = await importDocx(editor, file);   // one undoable step; returns conversion warnings
+const warnings = await editor.importDocx(file);   // one undoable step; returns what was left out
 `));

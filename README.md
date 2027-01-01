@@ -72,14 +72,14 @@ new Editor({
 });
 ```
 
-**Optional packages are passed in, not imported by the editor.** `docx`, `mammoth`, `katex`, `mermaid`, `pdfjs-dist`, `jszip` and `yjs` are optional. The main entry never imports them (a check in `pnpm check:optional` enforces it), so Angular, webpack, Next.js and esbuild builds work without them installed. When you want a feature, install its package and hand the editor a loader:
+**Optional packages are passed in, not imported by the editor.** `docx`, `katex`, `mermaid`, `pdfjs-dist` and `yjs` are optional. The main entry never imports them (a check in `pnpm check:optional` enforces it), so Angular, webpack, Next.js and esbuild builds work without them installed. When you want a feature, install its package and hand the editor a loader:
 
 ```ts
-createEditor({ element, docx: () => import('wysiwygido/docx'),                        // pnpm add docx mammoth
+createEditor({ element, docx: () => import('wysiwygido/docx'),                        // to write .docx: pnpm add docx
   plugins: [...defaultPlugins,
     Equations({ katex: () => import('katex') }),                                      // pnpm add katex
     Mermaid({ mermaid: () => import('mermaid') }),                                    // pnpm add mermaid
-    PdfEpub({ loadPdf: () => import('wysiwygido/pdf'), loadEpub: () => import('wysiwygido/epub') })] }); // pdfjs-dist, jszip
+    PdfEpub({ loadPdf: () => import('wysiwygido/pdf') })] });                  // pdfjs-dist
 ```
 
 Without a loader the feature says what to add (`exportDocx()` rejects with the exact line to write). Collaboration is its own entry, `wysiwygido/collab`.
@@ -90,7 +90,7 @@ Entry points (optional peer dependencies are only needed for the ones you import
 |---|---|---|
 | `wysiwygido` | editor, all plugins, HTML export, `DocumentClient` | – |
 | `wysiwygido/style.css` | styles | – |
-| `wysiwygido/docx` | `.docx` import/export | `docx`, `mammoth` |
+| `wysiwygido/docx` | `.docx` import/export | `docx`, for export only |
 | `wysiwygido/collab` | Yjs collaboration + providers | `yjs`, `y-prosemirror`, `y-protocols` |
 | `wysiwygido/react` | `<WysiwygEditor value onChange />` | `react` |
 | `wysiwygido/vue` | `<WysiwygEditor v-model />` | `vue` |
@@ -173,7 +173,7 @@ Markdown), so exports show it. A reference to a deleted caption says "Missing re
 
 **Recording and dictation**: `Recording()` adds `recordAudio`, `recordScreen`, `stopRecording`, `cancelRecording` and `toggleDictation`. The browser asks permission each time, a bar shows the time while recording, Esc cancels and the tracks are always released. A recording becomes a player in the text, embedded as a data URL (capped by `maxBytes`) or stored by your `upload(blob, kind)` function (recommended for anything long); `maxSeconds` stops it automatically. Dictation uses the browser's speech recognition (Chrome, Edge, Safari; not Firefox), types only text at the cursor, and can be set to a language with `dictationLang`. Word and Markdown export keep a link or label, not the media.
 
-**PDF import and EPUB export**: `PdfEpub({ loadPdf: () => import('wysiwygido/pdf'), loadEpub: () => import('wysiwygido/epub') })` adds `openPdf` / `importPdf(blob)` and `exportEpub(name?)`; without the plugin use `importPdf` from `wysiwygido/pdf` and `exportEpub` from `wysiwygido/epub`. They need the optional packages `pdfjs-dist` and `jszip` (PDF import also needs `pdf: { workerSrc }`, the URL where you serve pdf.js's worker; with Vite `import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'`). PDF import reads **text only**: paragraphs (joined across line ends, hyphenation repaired), headings from larger type and bullet or numbered lists; pictures, tables, multi-column layouts and scanned pages are not recovered (a scan is reported as having no text). The EPUB 3 file starts a chapter at each top-level heading, packs embedded pictures, writes a navigation document, and reduces anything scripted (players, forms) to text; remote pictures are not packed.
+**PDF import and EPUB export**: `PdfEpub({ loadPdf: () => import('wysiwygido/pdf') })` adds `openPdf` / `importPdf(blob)` and `exportEpub(name?)`; without the plugin use `importPdf` from `wysiwygido/pdf` and `exportEpub` from `wysiwygido/epub`. EPUB export needs nothing else; PDF import needs the optional package `pdfjs-dist` (and `pdf: { workerSrc }`, the URL where you serve pdf.js's worker; with Vite `import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'`). PDF import reads **text only**: paragraphs (joined across line ends, hyphenation repaired), headings from larger type and bullet or numbered lists; pictures, tables, multi-column layouts and scanned pages are not recovered (a scan is reported as having no text). The EPUB 3 file starts a chapter at each top-level heading, packs embedded pictures, writes a navigation document, and reduces anything scripted (players, forms) to text; remote pictures are not packed.
 
 **AI suggestions, review and chat** (options of `AIAssistant`, all through your own `provider`; the request carries `action: 'complete' | 'review' | 'chat'`):
 `inline: true` (or `{ delayMs, minChars, maxChars }`) shows a grey continuation at the end of a paragraph after you pause: Tab accepts, Esc or any typing dismisses it (one line, plain text, never markup). `aiReview` sends each plain paragraph to the provider and applies the answers as **tracked changes** (needs `TrackChanges`); paragraphs edited meanwhile are skipped, a reply of several lines is ignored, and one Undo takes the whole review back. `chat: true` adds an `aiChat` panel that sends your question, the selection and the document text (up to `contextChars`) and shows replies as text, with "Insert into document" (parsed as Markdown, raw HTML disabled). Document text is sent to your provider: put API keys and any filtering on your server.
@@ -414,7 +414,7 @@ editor.on('exportError', (err) => report(err));                   // missing "do
 editor.on('change', debounce(() => editor.exportDocx(), 3000));   // from an event
 
 const form = new FormData(); form.append('file', await editor.exportDocx(), 'report.docx');   // to a server
-await editor.importDocx(file);                                    // the other direction (needs "mammoth"); editor.on('import', ...)
+await editor.importDocx(file);                                    // the other direction (needs no package); editor.on('import', ...)
 ```
 
 Equations become native Word equations and diagrams become pictures (see below). The File tab of the ribbon uses the same commands, so
@@ -713,7 +713,7 @@ Leave the plugin out of `plugins` to have no custom menu.
 - **Restricted editing** is enforced in the browser only: it protects against accidental edits, not against someone who edits the stored HTML or talks to the server directly.
 - **Track changes** tracks inline edits inside one paragraph; structural edits (splitting/joining blocks, tables) apply untracked.
 - **PDF** is the browser's print dialog (Save as PDF), not a generated file. Running headers and footers use `@page` margin boxes (Chrome / Edge 131+); Firefox and Safari print the document without them. Page breaks are the browser's own, so they can differ slightly from the on-screen pagination.
-- **.docx import** goes through mammoth: alignment, colors, page setup and comments are not imported. Export embeds
+- **.docx import** needs no package and no `docx` loader. It reads headings, formatting, alignment, links, lists with their numbering, tables, pictures, text boxes, footnotes and page breaks. Colors, fonts, page setup, comments, equations and charts are not imported; `importDocx` returns a message for each picture, drawing or equation it left out. It needs `DecompressionStream` with `deflate-raw` (Chrome 103, Firefox 113, Safari 16.4, Node 20.12). Export embeds
   `data:` images and fetches remote ones when CORS allows; otherwise it writes the alt text.
 - Image cropping, resize, captions and alt text are supported; the .docx export crops with canvas in browsers and exports the full image where canvas is unavailable.
 - Formula columns follow merged cells (`colspan`/`rowspan`), but a formula only sees its own table.

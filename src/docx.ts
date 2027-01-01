@@ -1,6 +1,6 @@
 /**
- * .docx import/export. Lives in its own entry point (`wysiwygido/docx`) so the `docx` and `mammoth`
- * libraries are only loaded by apps that need them.
+ * .docx import/export. Lives in its own entry point (`wysiwygido/docx`) so the `docx` library, which writes the files, is only loaded
+ * by apps that need it. Reading a file needs no library: see `docx-import.ts`, which `editor.importDocx()` uses directly.
  */
 import * as D from 'docx';
 import type { Mark, Node as PMNode } from 'prosemirror-model';
@@ -13,6 +13,8 @@ import { cleanSpec as cleanDataTable, formatCell as formatDataCell } from './dat
 import type { Editor } from './editor';
 import type { PageSettings } from './plugins/pages';
 import type { CommentsPlugin, CommentThread } from './plugins/comments';
+
+export { checkZipBomb, importDocx } from './docx-import';
 
 export interface ExportOptions {
   /** Include comments (defaults to the editor's Comments plugin store, if installed). */
@@ -29,9 +31,8 @@ const PX_TO_TWIP = 15;
 const px = (n: number) => Math.round(n * PX_TO_TWIP);
 const hex = (c: string) => c.replace('#', '').toUpperCase();
 
-/** Largest image (bytes) the exporter will embed or fetch, and the largest `.docx` the importer will open. */
+/** Largest image (bytes) the exporter will embed or fetch. */
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
-const MAX_DOCX_BYTES = 50 * 1024 * 1024;
 const MAX_DIMENSION = 20000;
 
 /** Characters XML 1.0 does not allow (pasted out of a PDF or a terminal); Word calls a file that holds one corrupt. */
@@ -593,54 +594,4 @@ export async function buildDocx(editor: Editor, options: ExportOptions = {}): Pr
 /** Export the document as a .docx `Blob`. */
 export async function exportDocx(editor: Editor, options: ExportOptions = {}): Promise<Blob> {
   return D.Packer.toBlob(await buildDocx(editor, options));
-}
-
-function blobToArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
-  if (typeof blob.arrayBuffer === 'function') return blob.arrayBuffer();
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result as ArrayBuffer);
-    r.onerror = () => reject(r.error);
-    r.readAsArrayBuffer(blob);
-  });
-}
-
-const MAX_UNZIPPED_DOCX = 120 * 1024 * 1024;
-/**
- * A small file can unpack to gigabytes (a zip bomb). The sizes the archive declares for its entries are read from the central
- * directory before anything is inflated; a file that declares too much, or squeezes any entry more than 1000 to 1, is refused.
- */
-export function checkZipBomb(b: Uint8Array): void {
-  if (b.length < 22) throw new Error('This is not a .docx file.');
-  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  let end = -1;
-  for (let i = b.length - 22; i >= Math.max(0, b.length - 22 - 65535); i--) if (v.getUint32(i, true) === 0x06054b50) { end = i; break; }
-  if (end < 0) throw new Error('This is not a .docx file.');
-  const count = v.getUint16(end + 10, true);
-  let p = v.getUint32(end + 16, true);
-  let total = 0;
-  for (let i = 0; i < count; i++) {
-    if (p + 46 > b.length || v.getUint32(p, true) !== 0x02014b50) throw new Error('This is not a .docx file.');
-    const csize = v.getUint32(p + 20, true); const usize = v.getUint32(p + 24, true);
-    total += usize;
-    if (total > MAX_UNZIPPED_DOCX || (usize > 1_000_000 && usize / Math.max(1, csize) > 1000)) throw new Error('The .docx file unpacks to too much data to open safely.');
-    p += 46 + v.getUint16(p + 28, true) + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
-  }
-}
-
-/** Replace the editor content with a .docx file's content (undoable). Returns mammoth's conversion warnings. */
-export async function importDocx(editor: Editor, source: Blob | ArrayBuffer): Promise<string[]> {
-  const mammoth = (await import('mammoth')).default ?? (await import('mammoth'));
-  const size = source instanceof ArrayBuffer ? source.byteLength : source.size;
-  if (size > MAX_DOCX_BYTES) throw new Error(`The .docx file is too large (${Math.round(size / 1048576)} MB; the limit is ${MAX_DOCX_BYTES / 1048576} MB).`);
-  const arrayBuffer = source instanceof ArrayBuffer ? source : await blobToArrayBuffer(source);
-  checkZipBomb(new Uint8Array(arrayBuffer));
-  // mammoth's browser build reads `arrayBuffer`, its Node build reads `buffer`; pass what the runtime has.
-  const input = { arrayBuffer, ...(typeof Buffer !== 'undefined' ? { buffer: Buffer.from(arrayBuffer) } : {}) };
-  const result = await mammoth.convertToHtml(
-    input as { arrayBuffer: ArrayBuffer },
-    { styleMap: ['u => u', 'strike => s', "p[style-name='Quote'] => blockquote:fresh"] },
-  );
-  editor.replaceHTML(result.value);
-  return result.messages.map((m: { message: string }) => m.message);
 }
