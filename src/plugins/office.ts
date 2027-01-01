@@ -93,9 +93,10 @@ export const Office: EditorPlugin = {
       if (!type) return false;
       const { $from, from, empty } = state.selection;
       const marks = empty ? state.storedMarks ?? $from.marks() : (state.doc.nodeAt(from)?.marks ?? []);
-      const current = Number(marks.find((m) => m.type === type)?.attrs.value ?? BASE_FONT_SIZE);
-      const sizes = FONT_SIZES.map(Number).sort((x, y) => x - y);
-      const next = delta > 0 ? sizes.find((x) => x > current) : [...sizes].reverse().find((x) => x < current);
+      const px = (v: string) => (v.endsWith('pt') ? (parseFloat(v) * 4) / 3 : Number(v));
+      const current = px(String(marks.find((m) => m.type === type)?.attrs.value ?? BASE_FONT_SIZE));
+      const sizes = [...((e.extensions.fontSizes as string[] | undefined) ?? FONT_SIZES)].sort((x, y) => px(x) - px(y));
+      const next = delta > 0 ? sizes.find((x) => px(x) > current) : [...sizes].reverse().find((x) => px(x) < current);
       if (next === undefined) return false; // already at the largest / smallest size
       return e.execute('fontSize', String(next));
     });

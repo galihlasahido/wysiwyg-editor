@@ -150,7 +150,7 @@ export function openMenu(editor: Editor, entries: ContextMenuEntry[], x: number,
       if (entry.icon && /^#[0-9a-f]{3,8}$/i.test(entry.label)) mark.style.color = entry.label; // a colour swatch
       const text = document.createElement('span');
       text.className = 'wy-ctx-label';
-      text.textContent = entry.label; // labels are text, never markup
+      text.textContent = editor.t(`menu.${entry.label}`, entry.label); // labels are text, never markup
       b.append(mark, text);
       if (entry.shortcut) {
         const key = document.createElement('span');

@@ -4,6 +4,7 @@ import { keymap } from 'prosemirror-keymap';
 import { openDialog } from '../dialog';
 import { Ruler } from '../ruler';
 import type { EditorPlugin } from '../types';
+import { insertDivider } from './helpers';
 
 /** Page sizes in CSS px (96 dpi). */
 export const PAGE_SIZES = {
@@ -197,8 +198,10 @@ export function Pages(options: PageOptions = {}): EditorPlugin {
         group: 'block',
         atom: true,
         selectable: true,
-        parseDOM: [{ tag: 'div[data-page-break]' }],
-        toDOM: () => ['div', { class: 'wy-manual-break', 'data-page-break': '' }],
+        // the class alone is enough: a server-side cleaner usually drops data attributes
+        parseDOM: [{ tag: 'div[data-page-break]' }, { tag: 'div.wy-manual-break' }],
+        // the inline style breaks the page in a PDF or e-mail renderer that never sees the editor's stylesheet
+        toDOM: () => ['div', { class: 'wy-manual-break', 'data-page-break': '', style: 'page-break-after: always' }],
       },
     },
     setup(editor) {
@@ -328,7 +331,7 @@ export function Pages(options: PageOptions = {}): EditorPlugin {
       }, { readOnlySafe: true });
       editor.registerCommand('pageBreak', (e) => {
         const { state, dispatch } = e.view;
-        dispatch(state.tr.replaceSelectionWith(e.schema.nodes.page_break.create()).scrollIntoView());
+        dispatch(insertDivider(state, e.schema.nodes.page_break.create()));
         return true;
       });
 

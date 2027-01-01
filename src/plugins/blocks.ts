@@ -1,5 +1,6 @@
 import { lift, setBlockType, wrapIn } from 'prosemirror-commands';
 import type { EditorState } from 'prosemirror-state';
+import { insertDivider } from './helpers';
 import type { EditorPlugin } from '../types';
 
 function hasAncestor(state: EditorState, name: string): boolean {
@@ -47,7 +48,7 @@ export const Blocks: EditorPlugin = {
     });
     editor.registerCommand('horizontalRule', (e) => {
       const { state, dispatch } = e.view;
-      dispatch(state.tr.replaceSelectionWith(horizontal_rule.create()).scrollIntoView());
+      dispatch(insertDivider(state, horizontal_rule.create()));
       return true;
     });
   },

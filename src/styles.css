@@ -61,6 +61,8 @@
    own padding, so a one-line row would be about 70px tall; Word and Google Docs keep them tight (no paragraph spacing, single line spacing).
    Tune with --wy-cell-pad-y, --wy-cell-pad-x and --wy-cell-line-height on the editor or any ancestor. */
 .wy-content td, .wy-content th { border: 1px solid var(--wy-page-border); padding: var(--wy-cell-pad-y, 2px) var(--wy-cell-pad-x, 7px); line-height: var(--wy-cell-line-height, 1.3); position: relative; vertical-align: top; }
+/* a cell without borders still shows where it is while you edit; the guide is not printed */
+@media screen { .wy-content.ProseMirror[contenteditable="true"] :is(td, th)[style*="border: 0px"], .wy-content .ProseMirror[contenteditable="true"] :is(td, th)[style*="border: 0px"] { outline: 1px dashed var(--wy-border-2); outline-offset: -1px; } }
 .wy-content td > p, .wy-content th > p, .wy-content li > p { margin-top: 0; margin-bottom: 0; }
 .wy-content td > p + p, .wy-content th > p + p, .wy-content li > p + p { margin-top: .4em; }
 .wy-content .selectedCell::after { content: ''; position: absolute; inset: 0; background: rgba(37,99,235,.15); pointer-events: none; }

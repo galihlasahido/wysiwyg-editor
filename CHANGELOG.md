@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Before 1.0.0 minor versions could contain breaking changes. From 1.0.0 on, only a major version may break the public API (see "Stability and versioning" in the README); changes are listed under "Changed" or "Removed".
 
+## 1.5.0 - 2027-01-01
+
+- **Formatting that survives printing and PDF renderers.** Column widths, set by dragging, are written as CSS (`width`) next to `data-colwidth`, and a CSS width is read back, so a table keeps its columns in a PDF, in an e-mail and after a server-side HTML cleaner. A manual page break carries its own break style and is recognised by its class (`wy-manual-break`) alone.
+- **Table borders and vertical alignment.** Commands `tableBorder('none' | '1px solid #000000' | '')` (the selected cells, or the whole table) and `cellVerticalAlign('top' | 'middle' | 'bottom' | '')`, a `tableBorder` toolbar list and two entries in the table's right-click menu. Borders and alignment in pasted or saved HTML are kept. Cells without borders show a dashed guide while editing.
+- **Font sizes in points.** `createFonts({ sizes: FONT_SIZES_PT })` replaces `Fonts` for documents that are printed. Any size from 1 to 400 px or pt in the text is now kept; before, sizes outside the list were dropped.
+- **Fix: after a page break or a horizontal line the cursor moves on.** At the end of a document it stayed before the break, so the next words landed on the wrong page; now a new paragraph follows and typing continues there.
+- The right-click menu can be translated (`menu.<English label>`); the table, clipboard and selection entries have Indonesian labels.
+
 ## 1.4.1 - 2026-10-27
 
 - **Fix: dialogs opened outside an editor were transparent.** The colour variables lived on the editor, so `askDialog`, the file manager and the image editor opened on `document.body` had no background. A dialog on a root outside any editor now carries its own variables, following the nearest `data-theme` or the system light/dark setting. Inside an editor nothing changes.

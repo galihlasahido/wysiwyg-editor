@@ -31,6 +31,13 @@ registerLocale('id', {
   'pageOrientation.portrait': 'Potret', 'pageOrientation.landscape': 'Lanskap', pageBreak: 'Pemisah halaman (Ctrl+Enter)', print: 'Cetak / Simpan sebagai PDF',
   comment: 'Tambah komentar', trackChanges: 'Mode saran', acceptAll: 'Terima semua perubahan', rejectAll: 'Tolak semua perubahan', versions: 'Riwayat versi',
   ai: 'Asisten AI', direction: 'Arah teks', template: 'Templat',
+  tableBorder: 'Garis tabel', 'tableBorder.': 'Garis', 'tableBorder.none': 'Tanpa garis', 'tableBorder.1px solid #000000': 'Tipis', 'tableBorder.2px solid #000000': 'Tebal', 'tableBorder.1px dashed #000000': 'Putus-putus',
+  // context menu, keyed by the English label
+  'menu.Cut': 'Potong', 'menu.Copy': 'Salin', 'menu.Paste': 'Tempel', 'menu.Select all': 'Pilih semua',
+  'menu.Insert row above': 'Sisipkan baris di atas', 'menu.Insert row below': 'Sisipkan baris di bawah', 'menu.Insert column left': 'Sisipkan kolom di kiri', 'menu.Insert column right': 'Sisipkan kolom di kanan',
+  'menu.Delete row': 'Hapus baris', 'menu.Delete column': 'Hapus kolom', 'menu.Delete table': 'Hapus tabel', 'menu.Merge cells': 'Gabungkan sel', 'menu.Split cell': 'Pisahkan sel',
+  'menu.Header row': 'Baris judul', 'menu.Header column': 'Kolom judul', 'menu.Cell color': 'Warna sel', 'menu.No color': 'Tanpa warna', 'menu.Borders': 'Garis', 'menu.Default': 'Bawaan', 'menu.No borders': 'Tanpa garis', 'menu.Thin': 'Tipis', 'menu.Thick': 'Tebal', 'menu.Dashed': 'Putus-putus',
+  'menu.Vertical alignment': 'Perataan vertikal', 'menu.Top': 'Atas', 'menu.Middle': 'Tengah', 'menu.Bottom': 'Bawah', 'menu.Select': 'Pilih', 'menu.Row': 'Baris', 'menu.Column': 'Kolom', 'menu.Table': 'Tabel', 'menu.Distribute columns evenly': 'Ratakan lebar kolom',
   // ribbon
   ribbon: 'Pita', collapseRibbon: 'Ciutkan pita', zoom: 'Perbesar/perkecil', showShortcuts: 'Pintasan keyboard', wordCount: 'Hitung kata',
   'tab.file': 'Berkas', 'tab.home': 'Beranda', 'tab.insert': 'Sisipkan', 'tab.layout': 'Tata letak', 'tab.references': 'Referensi', 'tab.review': 'Tinjau', 'tab.view': 'Tampilan', 'tab.help': 'Bantuan', 'tab.table': 'Tabel', 'tab.restrict': 'Pembatasan', 'group.authoring': 'Templat', 'group.locking': 'Bagian terkunci', 'group.regions': 'Area isian', 'r.authorMode': 'Mode penulis', 'r.lock': 'Kunci blok', 'r.unlock': 'Buka kunci', 'r.region': 'Jadikan area isian', 'r.unregion': 'Hapus area isian', 'tab.picture': 'Gambar', 'group.crop': 'Potong', 'group.imgsize': 'Ukuran', 'group.imgtext': 'Teks', 'r.cropImage': 'Potong', 'r.resetCrop': 'Atur ulang potongan', 'r.imageWidth': 'Lebar', 'r.imageCaption': 'Keterangan', 'r.imageAlt': 'Teks alternatif',

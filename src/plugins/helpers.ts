@@ -1,6 +1,6 @@
 import { toggleMark } from 'prosemirror-commands';
 import type { MarkType, Node as PMNode } from 'prosemirror-model';
-import { Plugin, PluginKey, type EditorState, type Transaction } from 'prosemirror-state';
+import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from 'prosemirror-state';
 import { AddMarkStep, AttrStep, DocAttrStep, RemoveMarkStep, ReplaceAroundStep, ReplaceStep, type Step } from 'prosemirror-transform';
 
 export function markActive(state: EditorState, type: MarkType): boolean {
@@ -171,4 +171,19 @@ export function markRunAt(state: EditorState, markName: string): { mark: import(
   const run = runs.find((r) => at >= r.from && at <= r.to);
   const start = $from.start();
   return run ? { mark, from: start + run.from, to: start + run.to } : { mark, from, to };
+}
+
+/** Insert a block that holds no text (a line, a page break) and go on typing after it, in a new paragraph when nothing follows. */
+export function insertDivider(state: EditorState, node: PMNode): Transaction {
+  const tr = state.tr.replaceSelectionWith(node, false); // false: a copy carrying the marks of the text before it could not be found again
+  let after = -1;
+  tr.doc.descendants((n, pos) => { if (n === node) after = pos + n.nodeSize; return after < 0; });
+  if (after < 0) return tr;
+  const $after = tr.doc.resolve(after);
+  if (!$after.nodeAfter) {
+    const paragraph = $after.parent.contentMatchAt($after.index()).defaultType?.createAndFill();
+    if (paragraph?.isTextblock) tr.insert(after, paragraph);
+  }
+  const next = TextSelection.findFrom(tr.doc.resolve(after), 1, true);
+  return (next ? tr.setSelection(next) : tr).scrollIntoView();
 }
