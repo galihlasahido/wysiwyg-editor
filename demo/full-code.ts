@@ -17,7 +17,7 @@ export interface FullExample {
   noCdn?: string;
 }
 
-export const CDN_VERSION = '1.4.0';
+export const CDN_VERSION = '1.6.0';
 const ESM = 'https://esm.sh/';
 
 /** The module for a CDN page: bare imports become esm.sh URLs (pinned for wysiwygido), the stylesheet import is dropped (a <link> loads it). */
