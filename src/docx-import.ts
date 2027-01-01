@@ -64,8 +64,13 @@ export interface DocxTarget { footnotes?: boolean; pageBreaks?: boolean; tasks?:
 /** The body of a .docx file as HTML, without an editor. */
 export async function docxToHtml(bytes: Uint8Array, target: DocxTarget = {}): Promise<{ html: string; warnings: string[] }> {
   checkZipBomb(bytes);
+  if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot open .docx files.');
   const reader = new Reader(openZip(bytes, LIMITS), target);
-  return { html: await reader.read(), warnings: reader.warnings() };
+  try {
+    return { html: await reader.read(), warnings: reader.warnings() };
+  } catch (e) {
+    throw e instanceof TypeError ? new Error('The .docx file is damaged.') : e; // what the browser throws for data it cannot inflate
+  }
 }
 
 // ---- XML helpers. Elements are matched by local name: the strict form of the format uses other namespaces for the same elements.
@@ -98,7 +103,7 @@ const toggle = (props: Element | null, name: string): boolean | null => {
 const int = (s: string | null | undefined): number | null => { const n = parseInt(s ?? '', 10); return Number.isFinite(n) ? n : null; };
 
 function parseXml(text: string): Document {
-  if (/<!DOCTYPE/i.test(text.slice(0, 4096))) throw new Error(NOT_DOCX); // no entities, so nothing can expand
+  if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error(NOT_DOCX); // no entities, so nothing can expand
   const doc = new DOMParser().parseFromString(text, 'application/xml');
   if (doc.getElementsByTagName('parsererror').length) throw new Error(NOT_DOCX);
   return doc;

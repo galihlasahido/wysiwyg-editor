@@ -47,7 +47,7 @@ describe('EPUB export', () => {
     const ed = make(`<h1>One</h1><p>Alpha &amp; omega</p><img src="${PNG}" alt="dot"><h1>Two</h1><p>Beta<br>line</p><img src="https://x.test/remote.png" alt="remote"><script>alert(1)</script><p onclick="x()">safe</p>`);
     const blob = await exportEpub(ed, { title: 'Book', author: 'Ana', language: 'id' });
     expect(blob.type).toBe('application/epub+zip');
-    const zip = await JSZip.loadAsync(blob);
+    const zip = await JSZip.loadAsync(blob, { checkCRC32: true });
     const names = Object.keys(zip.files);
     expect(names[0]).toBe('mimetype');
     expect(await zip.file('mimetype')!.async('string')).toBe('application/epub+zip');
